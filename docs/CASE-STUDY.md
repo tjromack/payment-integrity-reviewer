@@ -137,10 +137,13 @@ Every missed line is listed in `EVAL.md` with the fix direction.
 Two of the holdout's early "failures" were in the eval, not the model. The metric counted a *fabrication* for any
 adversarial case that failed — but a case that fails by *abstaining* emits no lure, so the count was corrected to fire
 only when a forbidden value actually appears; a second grader demanded a spelled-out number the model had answered as a
-digit. The fix was to the checks, not the rules. The detector's own gap — recall on near-date and partial variants — is
-a rule change I have scoped rather than made: a date window on DUP-01, partial-panel detection on UNB-01, and treating
-modifier 59 as scrutiny-worthy rather than exculpatory. Closing it would only need a fresh holdout to keep testing what
-the rules are not tuned on.
+digit. The fix was to the checks, not the rules. Two of the detector's three gaps are now closed — in SQL, with the
+Python engine still to catch up: the date window the near-date duplicates needed became DUP-02, and partial-panel
+detection became UNB-02, both proven flag-for-flag equal to the Python engine before they were trusted, leaving the
+port back into the Python detector as open symmetry work. What is genuinely still open is a modifier policy that
+treats 59 as scrutiny-worthy rather than exculpatory, the next-day tail of a cross-date split, and the bilateral
+(modifier 50) false positive. Closing those would only need a fresh holdout to keep testing what the rules are not
+tuned on.
 
 ## Limits
 
