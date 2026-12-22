@@ -144,7 +144,8 @@ That asymmetry is visible in the design, not just asserted:
 - **The rules are precision-first.** They fire only on the patterns they are confident about — exact-date duplicates,
   a whole panel billed as components, an unambiguous out-of-network mismatch — and each flag carries a rule-derived
   confidence. They do **not** chase recall at the cost of firing on legitimate claims. The holdout makes the posture a
-  number: **precision 0.85, recall 0.47** — the rules would rather miss a real-world variant than flag a clean claim.
+  number: the three base rules score **precision 0.85, recall 0.47** — they would rather miss a real-world variant than
+flag a clean claim (the SQL gap-closers above then raise recall to 0.86 with no new false positive).
 - **The human is the last false-positive backstop.** No provider is ever contacted on a rule's say-so: a person
   approves, dismisses, or escalates every flag, and the "dollars identified" figure is split from the reviewer-confirmed
   figure precisely so an unreviewed flag never counts as a recovery. The most important threshold is not a number — it
@@ -153,9 +154,11 @@ That asymmetry is visible in the design, not just asserted:
   reviewer's tolerance for false positives, not against a recall goal. In production it would be calibrated from the
   approve/dismiss history — the accumulated cost of each wrong flag — rather than a fixed assumption.
 
-The tradeoff is stated openly in the holdout: precision-first means real recall gaps (modifier-59 abuse, date-drift
-duplicates, partial unbundling). Closing them is a rule change that must not raise the false-positive rate — which is the
-whole point of scoring precision and recall separately, and never letting recall be bought with provider abrasion.
+The tradeoff is stated openly in the holdout: precision-first means real recall gaps, and closing them is a rule change
+that must not raise the false-positive rate. That is exactly how DUP-02 and UNB-02 were added — date-drift duplicates and
+partial unbundling closed, recall 0.47 → 0.86, with the false-positive count unchanged at 3. Modifier-59 abuse is the
+remaining recall gap and would be closed the same way. This is the whole point of scoring precision and recall
+separately, and never letting recall be bought with provider abrasion.
 
 ## Explanation faithfulness
 
