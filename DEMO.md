@@ -44,11 +44,12 @@ make holdout    # detector P/R/F1 on the separately-written holdout
    *(Note: there's nothing to "dismiss as a false positive" — the look-alike near-miss claims were
    never flagged in the first place. That's the precision story, and the eval shows it.)*
 
-5. **Run the eval** (`make eval`, then `make holdout`). *"On the demo seed it scores 1.00 — but that
-   seed was written alongside the rules, so I built a separately-written holdout that probes what they
-   miss: modifier-59 abuse, date-drift duplicates, partial unbundling. It scores 0.85 / 0.47 / 0.61,
-   and I publish every miss with the fix direction. Plus a faithfulness check — 0.97 — that the
-   explanations don't invent reasons."*
+5. **Run the eval** (`make eval`, then `make holdout`, then `make sql`). *"On the demo seed it scores 1.00
+   — but that seed was written alongside the rules, so I built a separately-written holdout that probes what
+   they miss: modifier-59 abuse, date-drift duplicates, partial unbundling. The Python engine scores
+   0.85 / 0.47 / 0.61, and I publish every miss with the fix direction — then the same rules in SQL
+   (`make sql`) close two of those gaps to 0.91 / 0.86 / 0.89, false positives unchanged. Plus a
+   faithfulness check — 0.97 — that the explanations don't invent reasons."*
    → Proves: measurement beyond demos; a system that measures its own recall gap.
 
 ## The one-liner to anchor on

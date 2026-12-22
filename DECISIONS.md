@@ -16,6 +16,23 @@ These are the script for "why did you build it this way?" Add an entry on every 
 
 ---
 
+## 019. Precision first — a false positive costs more than a miss (2026-09-23)
+- Date / phase: eval hardening (with the holdout, DECISIONS 015)
+- Decision: Tune the rules **precision-first** — fire only on the patterns they are confident about (exact-date
+  duplicates, a whole panel billed as components, an unambiguous OON mismatch) and **report recall honestly rather than
+  chasing it.** `PRECISION_TARGET` (≥ 0.85 in the eval) is the dial; recall is reported, not targeted.
+- Alternatives considered: tune for high recall (catches more variants but fires on legitimate claims); a single blended
+  F1 target (hides the asymmetry between the two error types).
+- Why: The two errors are not symmetric. A missed overpayment leaks a dollar; a false positive sent to a provider is a
+  demand to return money on a legitimately-paid claim — it causes **provider abrasion** (pushback, appeals, eroded trust
+  in the integrity program itself). The human reviewer is the final false-positive backstop: no provider is contacted on
+  a rule's say-so. Full argument in `EVAL.md` (§ the false-positive cost, and why precision comes first).
+- Tradeoff accepted: A real recall gap on the holdout (0.47 for the Python engine), closed only where it can be done
+  without adding a false positive — which is exactly how DUP-02/UNB-02 raised recall to 0.86 with the FP count unchanged
+  at 3 (DECISIONS 018).
+- Revisit if: reviewer approve/dismiss history accumulates → calibrate `PRECISION_TARGET` from the real cost of each
+  wrong flag rather than a fixed assumption.
+
 ## 018. Two recall gaps closed in SQL: date-drift (DUP-02) and partial unbundling (UNB-02) (2026-10-06)
 - Date / phase: A1 add-on (portfolio playbook v3)
 - Decision: Add two SQL-only rules that close the holdout misses named in EVAL.md/DECISIONS 015:

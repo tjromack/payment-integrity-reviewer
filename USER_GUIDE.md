@@ -162,9 +162,20 @@ DETECTOR (overall)     precision 0.85  recall 0.47  F1 0.61
   oon_mismatch         precision 1.00  recall 1.00  F1 1.00
 ```
 It probes claim shapes the rules were not tuned on — modifier-59 abuse, date-drift duplicates,
-partial and cross-date unbundling — and lists every miss (see `EVAL.md`). With explanations
-generated (and a key present), the faithfulness line scores how many explanations stay grounded in
-the rule + fields, judged by a deterministic check and an LLM-as-judge (0.97, 33/34).
+partial and cross-date unbundling — and lists every miss (see `EVAL.md`).
+
+The same rules re-expressed in SQL close two of those gaps — date-drift (DUP-02) and partial
+unbundling (UNB-02):
+
+```bash
+make sql
+```
+It proves the SQL equals the Python engine flag-for-flag, then scores the holdout at
+**0.91 / 0.86 / 0.89** (recall 0.47 → 0.86, false positives unchanged at 3). The gap-closers live in
+the SQL layer, so `make holdout` (the Python engine) still reports 0.47 — stated plainly in `EVAL.md`.
+
+With explanations generated (and a key present), the faithfulness line scores how many explanations
+stay grounded in the rule + fields, judged by a deterministic check and an LLM-as-judge (0.97, 33/34).
 
 ---
 
@@ -188,6 +199,7 @@ The pipeline, and where to look in the code:
 | Seed | [app/seed.py](app/seed.py) | Deterministic generator → labeled claims in SQLite |
 | Reference data | [app/reference.py](app/reference.py) | CPT prices, unbundling panels, distinct-service modifiers |
 | Detect | [app/detect.py](app/detect.py) | The three transparent rules → `flag` rows |
+| Detect (SQL) | [app/detect_sql.py](app/detect_sql.py) | The same rules in SQL + parity proof + DUP-02/UNB-02 gap-closers (`make sql`) |
 | Explain | [app/explain.py](app/explain.py) | LLM rationale grounded in the rule + fields |
 | Review + ROI | [app/dashboard.py](app/dashboard.py), [app/roi.py](app/roi.py) | Queue, decisions, savings math |
 | Web | [app/main.py](app/main.py), [app/templates/](app/templates/) | Routes + HTML |
@@ -204,6 +216,9 @@ The **three rules** and their near-misses:
   *unless* every component carries a distinct-service modifier.
 - **Out-of-network mismatch** — an out-of-network provider paid as in-network with no
   authorization/emergency on file.
+
+Two further rules live in the SQL rule set only (`make sql`): **DUP-02** (date-drift duplicates) and
+**UNB-02** (partial unbundling), each proven equal to the Python engine before it extends coverage.
 
 For *why* each design choice was made (including why the LLM doesn't detect), read
 [DECISIONS.md](DECISIONS.md).

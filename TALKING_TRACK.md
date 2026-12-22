@@ -67,9 +67,12 @@ Because the seed data carries ground-truth labels, you can measure both halves:
 1. **Detection on the demo seed** — precision / recall / F1 = 1.00 by issue type, with the near-miss
    check (issue-like-but-legitimate claims correctly NOT flagged — 17/17). That seed was written
    alongside the rules, so 1.00 measures that they behave as designed.
-2. **Detection on a separately-written holdout** — precision 0.85, recall 0.47, F1 0.61. The holdout
-   probes what the rules were not tuned on (modifier-59 abuse, date-drift duplicates, partial and
-   cross-date unbundling); it measures coverage, and every miss is listed with the fix direction.
+2. **Detection on a separately-written holdout** — the Python engine scores precision 0.85, recall 0.47,
+   F1 0.61. The holdout probes what the rules were not tuned on (modifier-59 abuse, date-drift duplicates,
+   partial and cross-date unbundling); it measures coverage, and every miss is listed with the fix
+   direction. The same rules re-expressed in SQL (`make sql`) then close two of those gaps — date-drift
+   (DUP-02) and partial unbundling (UNB-02) — lifting the holdout to 0.91 / 0.86 / 0.89, false positives
+   unchanged at 3.
 3. **Explanation faithfulness — 0.97** — a two-layer check: a deterministic keyword/field match
    *plus* an LLM-as-judge with a versioned rubric (`faithful-judge-v1`) for "no invented reasons."
    Both must pass.
@@ -87,11 +90,13 @@ what it's genuinely good at: readable natural language.
 
 ## The measured recall gap
 
-- **The demo seed scores 1.00 because it is rule-aligned by construction; the holdout scores 0.47
-  recall.** That gap is the real measurement: three narrow rules catch the textbook cases and miss
-  the real-world variants (modifier-59 abuse, date-drift duplicates, partial/cross-date unbundling).
-  The fix direction — a date window, partial-panel detection, treating modifier 59 as scrutiny-worthy
-  rather than exculpatory — is scoped in `EVAL.md`.
+- **The demo seed scores 1.00 because it is rule-aligned by construction; the Python engine scores 0.47
+  recall on the holdout.** That gap is the real measurement: the three Python rules catch the textbook
+  cases and miss the real-world variants. Two of those gaps are now closed in the SQL rule set —
+  date-drift duplicates (DUP-02) and partial unbundling (UNB-02) — lifting holdout recall **0.47 → 0.86**
+  with no new false positive. Modifier-59 abuse (a modifier-policy change), the next-day tail of a
+  cross-date split, and the bilateral (mod-50) false positive remain, and are the stated fix direction
+  in `EVAL.md`.
 - The **ROI number is an estimate**, not recovered dollars — which is why it's labeled "dollars
   *identified*," split from "Confirmed," with adjustable assumptions surfaced on the dashboard.
 
@@ -99,8 +104,10 @@ what it's genuinely good at: readable natural language.
 
 ## Other things worth mentioning
 
-- **The three rules, concretely:** DUP-01 = duplicate claim lines; UNB-01 = unbundling (billing a
-  panel's components separately to inflate payment); OON-01 = out-of-network mismatch.
+- **The rules, concretely:** DUP-01 = duplicate claim lines; UNB-01 = unbundling (billing a
+  panel's components separately to inflate payment); OON-01 = out-of-network mismatch — the three
+  Python rules. Two more live in the SQL rule set only (`make sql`): DUP-02 (date-drift duplicates)
+  and UNB-02 (partial unbundling).
 - **ROI assumptions are documented and adjustable** (duplicate 100%, unbundling gap calc, OON 35%
   delta) — the method is on the dashboard, not buried.
 - **The human loop builds the dataset:** every approve/dismiss/escalate is a stored label, so the

@@ -55,6 +55,12 @@ Payment-integrity / claims-review analysts and the leaders who need to see throu
 - **Dashboard:** flagged volume, reviewer outcomes (approved / dismissed / escalated), and
   **estimated dollars identified** (clearly labeled as an estimate).
 
+**The rules — five in total.** Three deterministic Python rules do the detection: `DUP-01` (exact-date
+duplicates), `UNB-01` (full-panel unbundling), and `OON-01` (out-of-network paid as in-network). Two
+further rules — `DUP-02` (date-drift duplicates) and `UNB-02` (partial unbundling) — **live in the SQL
+rule set only for now** (`make sql`), each proven flag-for-flag equal to the Python engine before it
+extends coverage; porting them into the Python detector is open, tracked work.
+
 ![The review queue: flags sorted by estimated dollars, filterable by decision](docs/review-queue.png)
 
 *The review queue — each flag with its issue type, rule confidence, and an estimated-$ priority (a per-flag signal,
@@ -94,6 +100,7 @@ make run                   # → http://localhost:8000
 make eval                  # detector P/R/F1 + explanation faithfulness on the demo seed (EVAL.md)
 make holdout               # detector P/R/F1 on a separately-written holdout
 make sql                   # the rules in SQL: prove parity with Python, then the holdout gaps closed
+make sql-dump              # render the live SQL (reference data inlined) to sql/ for inspection
 make reset                 # wipe + re-seed + re-detect for a clean demo
 ```
 
@@ -108,6 +115,8 @@ python -m venv .venv
 .venv\Scripts\python -m uvicorn app.main:app --port 8000   # → http://localhost:8000
 .venv\Scripts\python -m app.eval        # detector P/R/F1 + faithfulness (EVAL.md)
 .venv\Scripts\python -m app.holdout     # separately-written holdout
+.venv\Scripts\python -m app.detect_sql  # the rules in SQL: parity, then the holdout gaps closed (make sql)
+.venv\Scripts\python -c "from app.detect_sql import write_sql_dump; print('wrote', write_sql_dump())"  # make sql-dump
 ```
 
 Set `ANTHROPIC_API_KEY` in `.env` for the explanation layer. Detection — and the whole served app — runs with no
@@ -120,7 +129,10 @@ request — see [`DEPLOY.md`](DEPLOY.md) (Render steps + the caching design).
 ## Evaluation
 
 Because the data is synthetic, it carries **ground-truth labels**, so detection quality is measurable
-(`make eval` / `make holdout`, full write-up in `EVAL.md`):
+(`make eval` / `make holdout` / `make sql`, full write-up in `EVAL.md`):
+
+**Holdout headline:** the Python engine scores **0.85 / 0.47 / 0.61** (P / R / F1); the SQL rule set scores
+**0.91 / 0.86 / 0.89**, with false positives unchanged at 3.
 
 - **On the demo seed: 1.00 P/R/F1.** But the seed was written alongside the rules, so a perfect score proves the rules
   *behave as designed*, not that they catch what a payer needs caught.
@@ -133,8 +145,10 @@ Because the data is synthetic, it carries **ground-truth labels**, so detection 
 - **The rules, in SQL, proven equal to the Python engine** (`make sql`): DUP-01/UNB-01/OON-01 re-expressed over the same
   SQLite table, agreeing flag-for-flag by a bidirectional `EXCEPT` (empty both ways) on the seed and holdout. Two
   SQL-only rules then close the named gaps — **date-drift duplicates (DUP-02)** and **partial unbundling (UNB-02)** —
-  lifting holdout recall **0.47 → 0.86 with precision holding (0.85 → 0.91, no new false positives)**. Full table and
-  what's still open in `EVAL.md`.
+  lifting the holdout to **0.91 / 0.86 / 0.89** — recall **0.47 → 0.86**, precision **0.85 → 0.91**, false positives
+  unchanged at 3. Full table and what's still open in `EVAL.md`.
+- **61 automated tests**, all offline — rules, SQL parity (the bidirectional-`EXCEPT` gate), boundary and
+  malformed-input cases — so a rule or SQL change that breaks parity or a boundary fails the suite.
 
 ## Responsible AI & data
 
@@ -152,7 +166,7 @@ Because the data is synthetic, it carries **ground-truth labels**, so detection 
   live claims. No PHI, no real fee schedules, no payer policy library.
 - **A measured recall gap, partly closed.** The Python detector's holdout bound is 0.47 recall. The SQL rule set
   (`make sql`) closes two of the three named gaps — date-drift duplicates and partial unbundling — lifting holdout
-  recall to 0.86 with precision holding. **Still missed today:** modifier-59 abuse (a modifier-policy change, not a new
+  recall to 0.86 with precision holding (0.85 → 0.91) and false positives unchanged at 3. **Still missed today:** modifier-59 abuse (a modifier-policy change, not a new
   rule), the next-day tail of a cross-date split, and the bilateral (modifier 50) false positive. The gap-closers live
   in the SQL layer, not the Python engine, so `make holdout` still reports 0.47 — stated plainly in `EVAL.md`.
 - **Not an adjudication engine.** It assembles evidence and a cited rationale for a human reviewer; it does not decide,

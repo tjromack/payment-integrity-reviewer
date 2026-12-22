@@ -19,7 +19,8 @@ to it; repoint them to the site's asset paths when porting into the site repo.
 
 > Three transparent rules flag payment-integrity issues on synthetic claims, an LLM explains each flag grounded in the
 > rule that fired, and a human approves, dismisses, or escalates. The detector scores 1.00 on the seed it was built
-> from and 0.47 recall on a holdout written to break it — and the holdout is the number that matters.
+> from and 0.47 recall on a holdout written to break it — closed to 0.86 by the SQL rule set — and the holdout, not
+> the seed's 1.00, is the number that matters.
 
 ## Overview
 
@@ -121,7 +122,7 @@ assertion over the pipeline's own output.
 | Detector P/R/F1 on a separately-written holdout (`make holdout`) | **0.85 / 0.47 / 0.61** |
 | — duplicate · unbundling · OON, on the holdout | 0.57/0.36 · 1.00/0.43 · 1.00/1.00 |
 | The three rules re-expressed in SQL, proven equal to the Python engine (`make sql`) | **flag-for-flag parity** — bidirectional `EXCEPT` empty on seed (34) and holdout (20) |
-| Holdout after two SQL gap-closers (DUP-02 date-drift, UNB-02 partial unbundling) | **0.91 / 0.86 / 0.89** — recall 0.47→0.86, precision held, no new false positives |
+| Holdout after two SQL gap-closers (DUP-02 date-drift, UNB-02 partial unbundling) | **0.91 / 0.86 / 0.89** — recall 0.47→0.86, precision rises to 0.91, false positives unchanged at 3 |
 | Explanation faithfulness — deterministic grounding + LLM-judge | **0.97** (33/34; the one miss was a judge error) |
 | Automated suite (offline; SQL parity + boundary + malformed-input tests included) | 61 tests |
 
